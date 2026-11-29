@@ -5,6 +5,14 @@ import { prisma } from './prisma';
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') ?? 'http://localhost:3000';
 
+/**
+ * Readers see an article's view count only once it reaches this many real
+ * views; below it the count is simply left off. "14 views" on a new story
+ * reads as nobody cares, which it is too early to say. The admin panel always
+ * shows the true count, whatever it is.
+ */
+export const PUBLIC_VIEW_THRESHOLD = 500;
+
 export type FooterColumn = {
   heading: string;
   links: { label: string; href: string }[];

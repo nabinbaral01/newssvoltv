@@ -173,7 +173,7 @@ export default async function HomePage() {
             ))}
           </div>
           <aside className="lg:col-span-1">
-            <SectionHeading title="Most Read" />
+            <SectionHeading title="Most Read This Week" />
             {mostRead.map((post) => (
               <TextRow key={post.id} post={post} />
             ))}

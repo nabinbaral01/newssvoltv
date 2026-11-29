@@ -6,7 +6,9 @@ import { toast } from 'sonner';
 
 import { SocialIcon } from '@/components/site/social-icon';
 
+// WhatsApp leads: it is where most of this site's readers pass links on.
 const TARGETS = [
+  { key: 'whatsapp', label: 'WhatsApp', href: (u: string, t: string) => `https://wa.me/?text=${t}%20${u}` },
   { key: 'x', label: 'X', href: (u: string, t: string) => `https://x.com/intent/post?url=${u}&text=${t}` },
   { key: 'facebook', label: 'Facebook', href: (u: string) => `https://www.facebook.com/sharer/sharer.php?u=${u}` },
   { key: 'reddit', label: 'Reddit', href: (u: string, t: string) => `https://www.reddit.com/submit?url=${u}&title=${t}` },

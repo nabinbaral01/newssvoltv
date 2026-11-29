@@ -257,15 +257,53 @@ export const getMixedFeed = cachedQuery(
   { tags: [POSTS_TAG], revalidate: 300 },
 );
 
+/**
+ * Most read over the last seven days, from the consent-free daily hit counts
+ * (bots are already excluded there). An all-time ranking would pin the same
+ * old story at the top forever; a weekly one keeps the list moving and sends
+ * readers, and crawlers following the links, to what is being read now.
+ * A quiet week is topped up from the all-time list so the box is never short.
+ */
 export const getMostRead = cachedQuery(
-  async (take: number = 5) =>
-    prisma.post.findMany({
-      where: publishedWhere(),
-      orderBy: { viewCount: 'desc' },
-      take,
-      select: postCardSelect,
-    }),
-  ['most-read'],
+  async (take: number = 5, excludeId: string | null = null) => {
+    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    since.setUTCHours(0, 0, 0, 0);
+
+    const weekly = await prisma.dailyHit.groupBy({
+      by: ['postId'],
+      where: { day: { gte: since }, postId: { not: null } },
+      _sum: { views: true },
+      orderBy: { _sum: { views: 'desc' } },
+      take: take * 3,
+    });
+    const ids = weekly
+      .map((row) => row.postId)
+      .filter((id): id is string => Boolean(id) && id !== excludeId);
+
+    const ranked = ids.length
+      ? await prisma.post.findMany({
+          where: { ...publishedWhere(), id: { in: ids } },
+          select: postCardSelect,
+        })
+      : [];
+    // findMany ignores the order of `in`, so put the weekly ranking back.
+    const order = new Map(ids.map((id, index) => [id, index]));
+    ranked.sort((a, b) => (order.get(a.id) ?? 0) - (order.get(b.id) ?? 0));
+    const picked = ranked.slice(0, take);
+
+    if (picked.length < take) {
+      const skip = [...picked.map((post) => post.id), ...(excludeId ? [excludeId] : [])];
+      const fill = await prisma.post.findMany({
+        where: { ...publishedWhere(), id: { notIn: skip } },
+        orderBy: { viewCount: 'desc' },
+        take: take - picked.length,
+        select: postCardSelect,
+      });
+      picked.push(...fill);
+    }
+    return picked;
+  },
+  ['most-read-week'],
   { tags: [POSTS_TAG], revalidate: 900 },
 );
 

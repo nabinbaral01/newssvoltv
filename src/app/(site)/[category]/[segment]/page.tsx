@@ -20,6 +20,7 @@ import {
   getArticle,
   getMoreFromSection,
   getLikeCount,
+  getMostRead,
   getRelatedPosts,
 } from '@/lib/queries';
 import { JsonLd } from '@/components/site/json-ld';
@@ -34,7 +35,7 @@ import {
   parsePage,
   plural,
 } from '@/lib/seo';
-import { SITE_URL } from '@/lib/site';
+import { PUBLIC_VIEW_THRESHOLD, SITE_URL } from '@/lib/site';
 import { bylineTitle, initials } from '@/lib/byline';
 import { compactNumber, formatDateTime, relativeTime } from '@/lib/utils';
 
@@ -253,12 +254,14 @@ export default async function CategorySegmentPage({ params, searchParams }: Prop
   const post = await getArticle(segment, categorySlug);
   if (!post) notFound();
 
-  const [related, sectionPosts, likeCount] = await Promise.all([
+  const [related, sectionPosts, likeCount, mostRead] = await Promise.all([
     getRelatedPosts(post.id, post.categoryId, post.tags.map((t) => t.slug)),
     getMoreFromSection(post.categoryId, post.id, 8),
     // Cached and tagged like the article. Only the count is shared; whether
     // this particular reader liked it is resolved inside the rail.
     getLikeCount(post.id),
+    // The reader's next click: this week's most read, minus this article.
+    getMostRead(5, post.id),
   ]);
 
   const url = `${SITE_URL}/${categorySlug}/${post.slug}`;
@@ -408,9 +411,13 @@ export default async function CategorySegmentPage({ params, searchParams }: Prop
               <span className="inline-flex items-center gap-1">
                 <Clock className="size-3.5" aria-hidden /> {post.readingTimeMinutes} min read
               </span>
-              <span className="inline-flex items-center gap-1">
-                <Eye className="size-3.5" aria-hidden /> {compactNumber(post.viewCount)}
-              </span>
+              {post.viewCount >= PUBLIC_VIEW_THRESHOLD ? (
+                <span className="inline-flex items-center gap-1">
+                  <Eye className="size-3.5" aria-hidden />
+                  {compactNumber(post.viewCount)}
+                  <span className="sr-only"> views</span>
+                </span>
+              ) : null}
             </div>
           </div>
 
@@ -513,6 +520,43 @@ export default async function CategorySegmentPage({ params, searchParams }: Prop
               </li>
             ))}
           </ul>
+
+          {mostRead.length ? (
+            <section className="mt-8" aria-labelledby="most-read-heading">
+              <h2
+                id="most-read-heading"
+                className="headline border-b-2 border-accent pb-2 text-xl uppercase"
+              >
+                Most Read This Week
+              </h2>
+              <ol className="mt-2">
+                {mostRead.map((item, index) => (
+                  <li key={item.id} className="flex gap-3 border-b border-border py-3 last:border-b-0">
+                    <span
+                      className="headline w-6 shrink-0 text-2xl leading-none text-accent"
+                      aria-hidden
+                    >
+                      {index + 1}
+                    </span>
+                    <div className="min-w-0">
+                      <Link
+                        href={`/${item.category.slug}/${item.slug}`}
+                        className="headline text-base leading-tight transition-colors hover:text-accent"
+                      >
+                        {item.title}
+                      </Link>
+                      <p
+                        className="mt-1 text-[11px] font-semibold uppercase tracking-wide"
+                        style={{ color: item.category.colour }}
+                      >
+                        {item.category.name}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          ) : null}
         </aside>
       </div>
     </article>
