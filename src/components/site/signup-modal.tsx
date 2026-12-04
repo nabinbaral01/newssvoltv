@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import * as React from 'react';
 
 import { Button } from '@/components/ui/button';
@@ -17,9 +18,13 @@ const DISMISS_DAYS = 30;
  */
 export function SignupModal({ signedIn }: { signedIn: boolean }) {
   const [open, setOpen] = React.useState(false);
+  const pathname = usePathname();
+  // The modal lives in the site layout, which survives client-side navigation,
+  // so it must not prompt on the very pages it sends readers to.
+  const onAuthPage = /^\/(login|register|forgot-password|reset-password)(\/|$)/.test(pathname);
 
   React.useEffect(() => {
-    if (signedIn) return;
+    if (signedIn || onAuthPage) return;
 
     try {
       const until = Number(window.localStorage.getItem(DISMISS_KEY) ?? 0);
@@ -36,7 +41,7 @@ export function SignupModal({ signedIn }: { signedIn: boolean }) {
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
-  }, [signedIn]);
+  }, [signedIn, onAuthPage]);
 
   const dismiss = () => {
     try {
@@ -51,7 +56,7 @@ export function SignupModal({ signedIn }: { signedIn: boolean }) {
   };
 
   return (
-    <Dialog open={open} onOpenChange={(next) => (next ? setOpen(true) : dismiss())}>
+    <Dialog open={open && !onAuthPage} onOpenChange={(next) => (next ? setOpen(true) : dismiss())}>
       <DialogContent
         title="Read Volt V your way"
         description="Free account. Follow the verticals you care about, comment on stories and pick up where you left off."
@@ -66,10 +71,13 @@ export function SignupModal({ signedIn }: { signedIn: boolean }) {
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Button asChild size="lg" className="flex-1">
-              <Link href="/register">Create free account</Link>
+              {/* Closing on click: the layout, and this modal with it, stays
+                  mounted across the navigation, so it would otherwise sit on
+                  top of the page it just opened. */}
+              <Link href="/register" onClick={dismiss}>Create free account</Link>
             </Button>
             <Button asChild variant="outline" size="lg" className="flex-1">
-              <Link href="/login">I already have one</Link>
+              <Link href="/login" onClick={dismiss}>I already have one</Link>
             </Button>
           </div>
           <button
