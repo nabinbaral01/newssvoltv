@@ -20,6 +20,8 @@ const nextConfig: NextConfig = {
     remotePatterns: [
       { protocol: 'https', hostname: '**.amazonaws.com' },
       { protocol: 'https', hostname: '**.r2.cloudflarestorage.com' },
+      // Cloudflare R2 bucket, served on the site's own subdomain.
+      { protocol: 'https', hostname: 'media.thevoltv.com' },
       { protocol: 'https', hostname: 'lh3.googleusercontent.com' },
       { protocol: 'https', hostname: '**.blob.vercel-storage.com' },
     ],
