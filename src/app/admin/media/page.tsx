@@ -4,30 +4,39 @@ import { MediaClient, type MediaRow } from './media-client';
 import { PageHeader } from '@/components/admin/page-header';
 import { requireCapability } from '@/lib/permissions';
 import { prisma } from '@/lib/prisma';
+import { listFolders, mediaFolderWhere } from '@/lib/media-folders';
 import { MEDIA_DRIVER } from '@/lib/storage';
 
 export const metadata: Metadata = { title: 'Media' };
 export const dynamic = 'force-dynamic';
 
-type Props = { searchParams: Promise<{ q?: string }> };
+type Props = { searchParams: Promise<{ q?: string; folder?: string }> };
 
 export default async function MediaPage({ searchParams }: Props) {
   await requireCapability('media.upload');
-  const { q = '' } = await searchParams;
+  const { q = '', folder = 'all' } = await searchParams;
 
-  const assets = await prisma.mediaAsset.findMany({
-    where: q
-      ? {
-          OR: [
-            { filename: { contains: q, mode: 'insensitive' } },
-            { altText: { contains: q, mode: 'insensitive' } },
-          ],
-        }
-      : undefined,
-    orderBy: { createdAt: 'desc' },
-    take: 120,
-    include: { uploadedBy: { select: { name: true } } },
-  });
+  const [assets, folders, total, unfiled] = await Promise.all([
+    prisma.mediaAsset.findMany({
+      where: {
+        ...mediaFolderWhere(folder),
+        ...(q
+          ? {
+              OR: [
+                { filename: { contains: q, mode: 'insensitive' } },
+                { altText: { contains: q, mode: 'insensitive' } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 200,
+      include: { uploadedBy: { select: { name: true } } },
+    }),
+    listFolders(),
+    prisma.mediaAsset.count(),
+    prisma.mediaAsset.count({ where: { folderId: null } }),
+  ]);
 
   // "Used in" is resolved by matching the URL against post covers and body
   // text — the same check that tells you whether a file is safe to delete.
@@ -76,6 +85,7 @@ export default async function MediaPage({ searchParams }: Props) {
     altText: asset.altText,
     createdAt: asset.createdAt.toISOString(),
     uploadedBy: asset.uploadedBy?.name ?? null,
+    folderId: asset.folderId,
     usedIn: usageByUrl.get(asset.url) ?? [],
   }));
 
@@ -87,13 +97,20 @@ export default async function MediaPage({ searchParams }: Props) {
         title="Media"
         description={
           <>
-            {rows.length} file{rows.length === 1 ? '' : 's'} · storage driver:{' '}
+            {total} file{total === 1 ? '' : 's'} · {folders.length} folder{folders.length === 1 ? '' : 's'} · storage:{' '}
             <code className="rounded bg-elevated px-1">{MEDIA_DRIVER}</code>
             {missingAlt ? ` · ${missingAlt} missing alt text` : ''}
           </>
         }
       />
-      <MediaClient assets={rows} query={q} />
+      <MediaClient
+        assets={rows}
+        query={q}
+        folder={folder}
+        folders={folders}
+        total={total}
+        unfiled={unfiled}
+      />
     </>
   );
 }

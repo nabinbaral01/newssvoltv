@@ -16,6 +16,8 @@ import * as React from 'react';
 import { toast } from 'sonner';
 
 import { RelatedPost } from './related-post-node';
+import { MediaPicker } from '@/components/admin/media-picker';
+import { uploadToLibrary } from '@/lib/shrink-image';
 import { cn } from '@/lib/utils';
 
 type ToolbarButton = {
@@ -48,17 +50,14 @@ const TABLE_TOOLS: { label: string; icon: React.ElementType; run: (editor: Edito
   { label: 'Delete table', icon: Trash2, run: (e) => e.chain().focus().deleteTable().run(), danger: true },
 ];
 
+/** Shrunk in the browser, then stored in the media library. */
 async function uploadImage(file: File): Promise<{ url: string } | null> {
-  const body = new FormData();
-  body.append('file', file);
-  const res = await fetch('/api/admin/media', { method: 'POST', body });
-  if (!res.ok) {
-    const data = await res.json().catch(() => ({}));
-    toast.error(data.error ?? 'Upload failed.');
+  const res = await uploadToLibrary(file);
+  if ('error' in res) {
+    toast.error(res.error);
     return null;
   }
-  const data = await res.json();
-  return { url: data.asset.url as string };
+  return { url: res.asset.url };
 }
 
 export function TipTapEditor({
@@ -71,7 +70,7 @@ export function TipTapEditor({
   placeholder?: string;
 }) {
   const [uploading, setUploading] = React.useState(false);
-  const fileInputRef = React.useRef<HTMLInputElement>(null);
+  const [pickerOpen, setPickerOpen] = React.useState(false);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -223,9 +222,9 @@ export function TipTapEditor({
 
         <button
           type="button"
-          title="Insert image"
-          aria-label="Insert image"
-          onClick={() => fileInputRef.current?.click()}
+          title="Insert photos (from the media library or upload new)"
+          aria-label="Insert photos"
+          onClick={() => setPickerOpen(true)}
           className="grid size-8 place-items-center rounded text-muted transition-colors hover:bg-elevated hover:text-fg"
         >
           {uploading ? <Loader2 className="size-4 animate-spin" aria-hidden /> : <ImagePlus className="size-4" aria-hidden />}
@@ -320,21 +319,27 @@ export function TipTapEditor({
         </span>
       </div>
 
-      <input
-        ref={fileInputRef}
-        type="file"
-        accept="image/*"
-        hidden
-        onChange={async (event) => {
-          const file = event.target.files?.[0];
-          event.target.value = '';
-          if (!file) return;
-          setUploading(true);
-          const uploaded = await uploadImage(file);
-          setUploading(false);
-          if (!uploaded) return;
-          const alt = window.prompt('Alt text (describe the image for screen readers)') ?? '';
-          editor.chain().focus().setImage({ src: uploaded.url, alt }).run();
+      <MediaPicker
+        open={pickerOpen}
+        onOpenChange={setPickerOpen}
+        multiple
+        title="Insert photos"
+        onPick={(items) => {
+          // Several photos go in one after another, in the order clicked.
+          const missingAlt = items.length === 1 && !items[0].altText;
+          const alt = missingAlt
+            ? window.prompt('Alt text (describe the photo for Google and screen readers)') ?? ''
+            : null;
+          editor
+            .chain()
+            .focus()
+            .insertContent(
+              items.map((item) => ({
+                type: 'image',
+                attrs: { src: item.url, alt: alt ?? item.altText ?? '' },
+              })),
+            )
+            .run();
         }}
       />
 

@@ -364,12 +364,26 @@ model MediaAsset {
   sizeBytes    Int      @default(0)
   altText      String?
   uploadedById String?
+  /// Optional folder. Deleting a folder leaves its files, unfiled.
+  folderId     String?
   createdAt    DateTime @default(now())
 
-  uploadedBy User? @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  uploadedBy User?        @relation(fields: [uploadedById], references: [id], onDelete: SetNull)
+  folder     MediaFolder? @relation(fields: [folderId], references: [id], onDelete: SetNull)
 
   @@index([createdAt])
   @@index([filename])
+  @@index([folderId, createdAt])
+}
+
+/// A media library folder. Flat, one level: enough to keep a film's stills or
+/// a feature's screenshots together without a file manager's worth of UI.
+model MediaFolder {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+
+  assets MediaAsset[]
 }
 
 model SiteSetting {

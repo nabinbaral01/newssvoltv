@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  ChevronDown, Eye, History, ImagePlus, Loader2, Save, Star, Trash2, Upload, X,
+  ChevronDown, Eye, History, ImagePlus, Images, Loader2, Save, Star, Trash2, Upload, X,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -14,56 +14,26 @@ import {
   type PostActionState,
 } from '@/app/admin/posts/actions';
 import { CopyLinkButton } from '@/components/admin/copy-link-button';
+import { MediaPicker } from '@/components/admin/media-picker';
 import { Button } from '@/components/ui/button';
 import { Checkbox, Field, Input, Select, Textarea } from '@/components/ui/field';
 import { Badge, StatusPill } from '@/components/ui/surface';
 import { emptyDoc } from '@/lib/content';
+import { shrinkImage } from '@/lib/shrink-image';
 import { slugify } from '@/lib/slug';
 import { cn, formatDateTime, relativeTime } from '@/lib/utils';
 
 const AUTOSAVE_MS = 15_000;
 
-/** Covers are shown at most 1600px wide (16:9, 1600x900 is the house size). */
-const COVER_MAX_WIDTH = 1600;
-/** Already small and the right width? Upload it untouched. */
-const COVER_KEEP_BYTES = 400 * 1024;
-
 /**
- * Shrinks a cover in the browser before it is uploaded. A pasted image arrives
- * as an uncompressed PNG, often several megabytes, which would slow every page
- * the cover appears on. Anything wider than 1600px or heavier than 400 KB is
- * redrawn at no more than 1600px wide and saved as WebP. If the browser cannot
- * decode or re-encode it, the original is uploaded unchanged.
+ * Covers are shrunk in the browser before upload (at most 1600px wide WebP,
+ * the house size): a pasted image arrives as an uncompressed PNG, often
+ * several megabytes, which would slow every page the cover appears on.
  */
 async function optimiseCover(file: File): Promise<File> {
-  try {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, COVER_MAX_WIDTH / bitmap.width);
-    if (scale === 1 && file.size <= COVER_KEEP_BYTES) {
-      bitmap.close();
-      return file;
-    }
-    const width = Math.round(bitmap.width * scale);
-    const height = Math.round(bitmap.height * scale);
-    const canvas = document.createElement('canvas');
-    canvas.width = width;
-    canvas.height = height;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return file;
-    ctx.drawImage(bitmap, 0, 0, width, height);
-    bitmap.close();
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, 'image/webp', 0.85),
-    );
-    // Some browsers fall back to PNG when WebP encoding is unsupported; keep
-    // whichever is smaller so optimising never makes a file bigger.
-    if (!blob || blob.size >= file.size) return file;
-    const base = (file.name || 'cover').replace(/\.[^.]+$/, '') || 'cover';
-    const ext = blob.type === 'image/webp' ? 'webp' : 'png';
-    return new File([blob], `${base === 'image' ? 'cover' : base}.${ext}`, { type: blob.type });
-  } catch {
-    return file;
-  }
+  const shrunk = await shrinkImage(file);
+  // A pasted screenshot is called "image.png"; name it for what it is.
+  return shrunk.name.startsWith('image.') ? new File([shrunk], shrunk.name.replace(/^image/, 'cover'), { type: shrunk.type }) : shrunk;
 }
 
 export type EditorPost = {
@@ -271,6 +241,7 @@ export function PostEditor({
   };
 
   const [coverBusy, setCoverBusy] = React.useState(false);
+  const [coverPickerOpen, setCoverPickerOpen] = React.useState(false);
   const [coverDragging, setCoverDragging] = React.useState(false);
   const coverInputRef = React.useRef<HTMLInputElement>(null);
 
@@ -655,14 +626,39 @@ export function PostEditor({
               }}
             />
 
-            <button
-              type="button"
-              disabled={coverBusy}
-              onClick={() => coverInputRef.current?.click()}
-              className="flex w-full items-center justify-center gap-1.5 rounded border border-border py-1.5 text-xs hover:border-accent hover:text-accent disabled:opacity-50"
-            >
-              <Upload className="size-3.5" aria-hidden /> Upload cover
-            </button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                disabled={coverBusy}
+                onClick={() => coverInputRef.current?.click()}
+                className="flex w-full items-center justify-center gap-1.5 rounded border border-border py-1.5 text-xs hover:border-accent hover:text-accent disabled:opacity-50"
+              >
+                <Upload className="size-3.5" aria-hidden /> Upload cover
+              </button>
+              <button
+                type="button"
+                disabled={coverBusy}
+                onClick={() => setCoverPickerOpen(true)}
+                className="flex w-full items-center justify-center gap-1.5 rounded border border-border py-1.5 text-xs hover:border-accent hover:text-accent disabled:opacity-50"
+              >
+                <Images className="size-3.5" aria-hidden /> From library
+              </button>
+            </div>
+
+            <MediaPicker
+              open={coverPickerOpen}
+              onOpenChange={setCoverPickerOpen}
+              title="Choose a cover"
+              onPick={([item]) => {
+                if (!item) return;
+                set('coverImage', item.url);
+                if (!draft.ogImage) set('ogImage', item.url);
+                // Keep alt text already written for this article; otherwise
+                // take the library's, so the cover is never left undescribed.
+                if (!draft.coverAlt && item.altText) set('coverAlt', item.altText);
+                toast.success('Cover set.');
+              }}
+            />
 
             <Field
               label="Alt text"

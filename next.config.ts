@@ -11,6 +11,11 @@ const nextConfig: NextConfig = {
     authInterrupts: true,
   },
   images: {
+    // Photos are served (and, when enabled, resized) by Cloudflare rather
+    // than Vercel's optimiser, whose free quota runs out and then returns
+    // 402 for every uncached size. See src/lib/image-loader.ts.
+    loader: 'custom',
+    loaderFile: './src/lib/image-loader.ts',
     // Seeded cover art is procedurally generated SVG. Uploaded media is raster,
     // but the optimiser still has to be told SVG is allowed — sandboxed and
     // script-free, per Next's guidance.

@@ -7,6 +7,7 @@ import { assertCapability, can } from '@/lib/permissions';
 import { prisma } from '@/lib/prisma';
 import { POSTS_TAG } from '@/lib/queries';
 import { rateLimit, tooManyRequests } from '@/lib/rate-limit';
+import { listFolders, mediaFolderWhere, resolveFolder } from '@/lib/media-folders';
 import { deleteStoredFile, storeFile } from '@/lib/storage';
 
 export const runtime = 'nodejs';
@@ -19,7 +20,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Not authorised' }, { status: 403 });
   }
 
-  const limit = rateLimit(`upload:${user.id}`, 40, 300);
+  const limit = rateLimit(`upload:${user.id}`, 200, 300);
   if (!limit.ok) return tooManyRequests(limit);
 
   const form = await request.formData().catch(() => null);
@@ -29,11 +30,12 @@ export async function POST(request: NextRequest) {
   }
 
   try {
+    const folderId = await resolveFolder(form?.get('folderId'), form?.get('folderName'));
     const stored = await storeFile(file);
     const altText = String(form?.get('altText') ?? '') || null;
 
     const asset = await prisma.mediaAsset.create({
-      data: { ...stored, altText, uploadedById: user.id },
+      data: { ...stored, altText, uploadedById: user.id, folderId },
     });
 
     await prisma.auditLog.create({
@@ -62,21 +64,56 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Not authorised' }, { status: 403 });
   }
 
-  const query = request.nextUrl.searchParams.get('q')?.trim();
-  const assets = await prisma.mediaAsset.findMany({
-    where: query
-      ? {
-          OR: [
-            { filename: { contains: query, mode: 'insensitive' } },
-            { altText: { contains: query, mode: 'insensitive' } },
-          ],
-        }
-      : undefined,
-    orderBy: { createdAt: 'desc' },
-    take: 60,
-  });
+  const params = request.nextUrl.searchParams;
+  const query = params.get('q')?.trim();
+  const folder = params.get('folder');
+  const [assets, folders] = await Promise.all([
+    prisma.mediaAsset.findMany({
+      where: {
+        ...mediaFolderWhere(folder),
+        ...(query
+          ? {
+              OR: [
+                { filename: { contains: query, mode: 'insensitive' } },
+                { altText: { contains: query, mode: 'insensitive' } },
+              ],
+            }
+          : {}),
+      },
+      orderBy: { createdAt: 'desc' },
+      take: 120,
+      select: { id: true, url: true, filename: true, altText: true, width: true, height: true, folderId: true },
+    }),
+    listFolders(),
+  ]);
 
-  return NextResponse.json({ assets });
+  return NextResponse.json({ assets, folders });
+}
+
+/** Move files into a folder, or out of every folder with folderId null. */
+export async function PATCH(request: NextRequest) {
+  try {
+    await assertCapability('media.upload');
+  } catch {
+    return NextResponse.json({ error: 'Not authorised' }, { status: 403 });
+  }
+
+  const body = (await request.json().catch(() => null)) as
+    | { ids?: string[]; folderId?: string | null }
+    | null;
+  const ids = body?.ids?.filter((id) => typeof id === 'string') ?? [];
+  if (!ids.length) return NextResponse.json({ error: 'Nothing selected.' }, { status: 400 });
+
+  const folderId = body?.folderId ?? null;
+  if (folderId && !(await prisma.mediaFolder.findUnique({ where: { id: folderId } }))) {
+    return NextResponse.json({ error: 'That folder no longer exists.' }, { status: 404 });
+  }
+
+  const { count } = await prisma.mediaAsset.updateMany({
+    where: { id: { in: ids } },
+    data: { folderId },
+  });
+  return NextResponse.json({ moved: count });
 }
 
 export async function DELETE(request: NextRequest) {
