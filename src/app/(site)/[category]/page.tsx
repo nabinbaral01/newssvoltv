@@ -10,6 +10,7 @@ import { countArchivePages, getArchive, getNavigation } from '@/lib/queries';
 import {
   archiveRobots,
   breadcrumbJsonLd,
+  metaDescription,
   openGraph,
   paginated,
   parsePage,
@@ -50,9 +51,14 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     page,
     `${category.name} News, Reviews & Features`,
   );
-  const description =
-    category.description ??
-    `The latest ${category.name.toLowerCase()} news, reviews, rankings and features from The Volt V.`;
+  // A section blurb written for the page header is often a single short line;
+  // below about 70 characters it makes a thin search snippet, so it is padded
+  // with what the section actually holds.
+  const blurb = category.description?.trim();
+  const fallback = `The latest ${category.name} news, reviews, rankings, theories and features from The VoltV.`;
+  const description = metaDescription(
+    blurb && blurb.length >= 70 ? blurb : blurb ? `${blurb} ${fallback}` : fallback,
+  )!;
   const { total, pages } = await countArchivePages({ categorySlug: slug });
   return {
     title,

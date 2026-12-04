@@ -4,7 +4,7 @@ import Link from 'next/link';
 export const metadata: Metadata = {
   title: 'Privacy policy',
   description:
-    'Exactly what Volt V collects, why, how long it is kept and how to get it back or have it deleted.',
+    'Exactly what VoltV collects, why, how long it is kept and how to get it back or have it deleted.',
   alternates: { canonical: '/privacy' },
 };
 
@@ -104,7 +104,7 @@ export default function PrivacyPage() {
 
         <h2 id="advertising">Advertising</h2>
         <p>
-          The Volt V is supported by advertising served through Google AdSense. Google and its
+          The VoltV is supported by advertising served through Google AdSense. Google and its
           partners are third-party vendors that use cookies to serve ads on this site based on
           your prior visits to this website and other websites.
         </p>

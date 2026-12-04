@@ -3,7 +3,7 @@ import Link from 'next/link';
 
 export const metadata: Metadata = {
   title: 'Terms of use',
-  description: 'The terms that apply to reading and commenting on Volt V.',
+  description: 'The terms that apply to reading and commenting on VoltV.',
   alternates: { canonical: '/terms' },
 };
 
@@ -15,19 +15,19 @@ export default function TermsPage() {
       <div className="prose-volt mt-8">
         <p>
           These terms apply to everyone who reads, comments on or creates an account with The
-          Volt V. By using the site you agree to them.
+          VoltV. By using the site you agree to them.
         </p>
 
         <h2>Our content</h2>
         <p>
-          The Volt V publishes entertainment news, analysis, fan theories and reviews. News is
+          The VoltV publishes entertainment news, analysis, fan theories and reviews. News is
           reported in good faith from the sources we cite. Rumours and leaks are labelled as
           unconfirmed, and theories and reviews are the opinion of the named writer. We correct
           errors when we find them — you can report one through our{' '}
           <Link href="/contact">contact page</Link>.
         </p>
         <p>
-          The Volt V is independent and is not affiliated with or endorsed by any studio,
+          The VoltV is independent and is not affiliated with or endorsed by any studio,
           publisher or network we cover. Trademarks, characters and images belong to their
           respective owners and are used for news, commentary and review.
         </p>
@@ -47,7 +47,7 @@ export default function TermsPage() {
 
         <h2>Copying our work</h2>
         <p>
-          Our original articles and design belong to The Volt V. Quoting a short extract with a
+          Our original articles and design belong to The VoltV. Quoting a short extract with a
           link back is fine; republishing whole articles is not.
         </p>
 

@@ -29,11 +29,11 @@ export type SiteSettings = {
 };
 
 export const DEFAULT_SETTINGS: SiteSettings = {
-  'site.name': 'The Volt V',
+  'site.name': 'The VoltV',
   'site.tagline': 'Screens, panels and controllers — covered properly.',
   'site.logo': '',
   'site.description':
-    'The Volt V is an entertainment publication covering film, television, comics, gaming and anime.',
+    'The VoltV is an entertainment publication covering film, television, comics, gaming and anime.',
   'social.links': {},
   'homepage.modules': [
     'trending',

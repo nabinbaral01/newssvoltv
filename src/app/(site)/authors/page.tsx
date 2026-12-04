@@ -11,7 +11,7 @@ import { SITE_URL } from '@/lib/site';
 export const revalidate = 600;
 
 const DESCRIPTION =
-  'The editors, critics and writers behind The Volt V — who they are, what they cover and everything they have published.';
+  'The editors, critics and writers behind The VoltV — who they are, what they cover and everything they have published.';
 
 export const metadata: Metadata = {
   title: 'Our writers',
@@ -34,7 +34,7 @@ export default async function AuthorsPage() {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'ItemList',
-    name: 'The Volt V editorial team',
+    name: 'The VoltV editorial team',
     itemListElement: staff.map((person, index) => ({
       '@type': 'ListItem',
       position: index + 1,
@@ -54,7 +54,7 @@ export default async function AuthorsPage() {
       <header className="border-b-2 border-accent pb-6">
         <h1 className="headline text-4xl uppercase sm:text-6xl">Our writers</h1>
         <p className="mt-2 max-w-2xl text-sm text-muted">
-          Every story on Volt V carries a name. These are the people behind them — what they cover,
+          Every story on VoltV carries a name. These are the people behind them — what they cover,
           where to find them, and everything they have published.
         </p>
       </header>

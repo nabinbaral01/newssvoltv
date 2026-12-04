@@ -61,7 +61,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   return [
     ...staticRoutes,
-    ...categories.map((c) => ({
+    // An empty section is noindex, so listing it would contradict itself.
+    ...categories.filter((c) => byCategory.has(c.slug)).map((c) => ({
       url: `${SITE_URL}/${c.slug}`,
       lastModified: byCategory.get(c.slug),
       changeFrequency: 'daily' as const,

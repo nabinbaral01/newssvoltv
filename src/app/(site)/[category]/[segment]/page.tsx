@@ -34,6 +34,8 @@ import {
   paginated,
   parsePage,
   plural,
+  articleTitle,
+  metaDescription,
 } from '@/lib/seo';
 import { PUBLIC_VIEW_THRESHOLD, SITE_URL } from '@/lib/site';
 import { bylineTitle, initials } from '@/lib/byline';
@@ -104,7 +106,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
       page,
       `${archive.category.name} ${plural(archive.contentType.name)}`,
     );
-    const description = `Every ${archive.contentType.name.toLowerCase()} we have published in ${archive.category.name} — the latest first.`;
+    const description = `The latest ${archive.category.name} ${plural(archive.contentType.name).toLowerCase()} on The VoltV, newest first, written by our film, TV, comics and gaming team.`;
     const { total, pages } = await countArchivePages({ categorySlug, contentTypeSlug: segment });
     return {
       title,
@@ -121,10 +123,10 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   const url = `${SITE_URL}/${categorySlug}/${post.slug}`;
   const image = post.ogImage ?? post.coverImage ?? undefined;
   const title = post.metaTitle ?? post.title;
-  const description = post.metaDescription ?? post.excerpt ?? undefined;
+  const description = metaDescription(post.metaDescription ?? post.excerpt);
 
   return {
-    title,
+    title: articleTitle(title),
     description,
     alternates: { canonical: `/${categorySlug}/${post.slug}` },
     authors: [{ name: post.author.name, url: `${SITE_URL}/author/${post.author.slug}` }],

@@ -33,9 +33,9 @@ export const SMTP_CONFIGURED = Boolean(SMTP_HOST && SMTP_USER && SMTP_PASS);
  */
 const FROM = (() => {
   const configured = process.env.EMAIL_FROM;
-  if (!SMTP_CONFIGURED) return configured ?? 'Volt V <onboarding@resend.dev>';
+  if (!SMTP_CONFIGURED) return configured ?? 'VoltV <onboarding@resend.dev>';
 
-  const name = configured?.match(/^([^<]+)</)?.[1]?.trim() ?? 'Volt V';
+  const name = configured?.match(/^([^<]+)</)?.[1]?.trim() ?? 'VoltV';
   return `${name} <${SMTP_USER}>`;
 })();
 
@@ -147,14 +147,14 @@ function layout(title: string, body: string, footer?: string): string {
       ${body}
     </div>
     <p style="margin-top:24px;font-size:12px;line-height:1.6;color:#a1a1aa;">
-      ${footer ?? 'You are receiving this because someone entered this address on Volt V.'}
+      ${footer ?? 'You are receiving this because someone entered this address on VoltV.'}
     </p>
   </div>
 </body></html>`;
 }
 
 export function passwordResetEmail(name: string, url: string, minutes: number) {
-  const subject = 'Reset your Volt V password';
+  const subject = 'Reset your VoltV password';
 
   const html = layout(
     'Reset your password',
@@ -175,7 +175,7 @@ export function passwordResetEmail(name: string, url: string, minutes: number) {
   const text = [
     `Hi ${name},`,
     '',
-    'Someone asked to reset the password on your Volt V account.',
+    'Someone asked to reset the password on your VoltV account.',
     `This link works once and expires in ${minutes} minutes:`,
     '',
     url,
@@ -190,7 +190,7 @@ export function signInEmail(
   name: string,
   details: { when: string; device: string; location: string; method: string },
 ) {
-  const subject = 'Thanks for signing in to Volt V';
+  const subject = 'Thanks for signing in to VoltV';
 
   const row = (label: string, value: string) =>
     `<tr>
@@ -212,13 +212,13 @@ export function signInEmail(
      <p style="margin:20px 0 0;font-size:13px;line-height:1.6;color:#a1a1aa;">
        Was this not you? Change your password straight away.
      </p>`,
-    'Security notification for your Volt V account.',
+    'Security notification for your VoltV account.',
   );
 
   const text = [
     `Hi ${name},`,
     '',
-    'Thanks for signing in to Volt V. Details of this sign-in:',
+    'Thanks for signing in to VoltV. Details of this sign-in:',
     '',
     `  When:     ${details.when}`,
     `  Method:   ${details.method}`,
@@ -248,12 +248,12 @@ export function inviteEmail(
   url: string,
   days: number,
 ) {
-  const subject = `${invitedBy} invited you to write for Volt V`;
+  const subject = `${invitedBy} invited you to write for VoltV`;
 
   const html = layout(
-    'You have been invited to Volt V',
+    'You have been invited to VoltV',
     `<p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#d4d4d8;">
-       Hi ${escapeHtml(name)}, ${escapeHtml(invitedBy)} has set up an account for you on Volt V
+       Hi ${escapeHtml(name)}, ${escapeHtml(invitedBy)} has set up an account for you on VoltV
        as ${escapeHtml(roleLabel)}.
      </p>
      <p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:#d4d4d8;">
@@ -272,7 +272,7 @@ export function inviteEmail(
   const text = [
     `Hi ${name},`,
     '',
-    `${invitedBy} has set up an account for you on Volt V as ${roleLabel}.`,
+    `${invitedBy} has set up an account for you on VoltV as ${roleLabel}.`,
     `Choose a password to get in. This link works once and expires in ${days} days:`,
     '',
     url,
@@ -285,12 +285,12 @@ export function inviteEmail(
 }
 
 export function passwordChangedEmail(name: string) {
-  const subject = 'Your Volt V password was changed';
+  const subject = 'Your VoltV password was changed';
 
   const html = layout(
     'Your password was changed',
     `<p style="margin:0;font-size:15px;line-height:1.6;color:#d4d4d8;">
-       Hi ${escapeHtml(name)}, the password on your Volt V account was just changed.
+       Hi ${escapeHtml(name)}, the password on your VoltV account was just changed.
        If that was you, nothing more to do.
      </p>
      <p style="margin:16px 0 0;font-size:15px;line-height:1.6;color:#ff8f8f;">
@@ -302,7 +302,7 @@ export function passwordChangedEmail(name: string) {
   const text = [
     `Hi ${name},`,
     '',
-    'The password on your Volt V account was just changed.',
+    'The password on your VoltV account was just changed.',
     'If that was you, nothing more to do.',
     'If it was not, contact us immediately — someone else may have access.',
   ].join('\n');

@@ -58,7 +58,7 @@ export function SignupModal({ signedIn }: { signedIn: boolean }) {
   return (
     <Dialog open={open && !onAuthPage} onOpenChange={(next) => (next ? setOpen(true) : dismiss())}>
       <DialogContent
-        title="Read Volt V your way"
+        title="Read VoltV your way"
         description="Free account. Follow the verticals you care about, comment on stories and pick up where you left off."
       >
         <div className="space-y-4">

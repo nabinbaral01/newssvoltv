@@ -27,11 +27,11 @@ const ADSENSE_CLIENT = 'ca-pub-2712501023106459';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'The Volt V — Screens, panels and controllers, covered properly',
-    template: '%s | The Volt V',
+    default: 'The VoltV — Screens, panels and controllers, covered properly',
+    template: '%s | The VoltV',
   },
   description:
-    'The Volt V is an entertainment publication covering film, television, comics, gaming and anime with reporting, reviews and rankings.',
+    'The VoltV is an entertainment publication covering film, television, comics, gaming and anime with reporting, reviews and rankings.',
   openGraph: openGraph({ type: 'website' }),
   twitter: { card: 'summary_large_image', site: '@voltv' },
   alternates: { types: { 'application/rss+xml': '/rss.xml' } },

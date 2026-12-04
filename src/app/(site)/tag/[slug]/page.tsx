@@ -20,7 +20,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (!tag) return {};
   const page = parsePage((await searchParams).page);
   const { title, canonical } = paginated(`/tag/${tag.slug}`, page, `${tag.name}: Latest News & Reviews`);
-  const description = `Every Volt V story about ${tag.name} — news, reviews and features, newest first. ${tag.useCount} ${tag.useCount === 1 ? 'story' : 'stories'} so far.`;
+  const description = `Every VoltV story about ${tag.name} — news, reviews and features, newest first. ${tag.useCount} ${tag.useCount === 1 ? 'story' : 'stories'} so far.`;
   const { total, pages } = await countArchivePages({ tagSlug: slug });
   return {
     title,

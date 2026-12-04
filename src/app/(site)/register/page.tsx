@@ -9,7 +9,7 @@ import { currentUser } from '@/lib/permissions';
 
 export const metadata: Metadata = {
   title: 'Create an account',
-  description: 'Free Volt V account — comment on stories and follow the verticals you care about.',
+  description: 'Free VoltV account — comment on stories and follow the verticals you care about.',
   robots: { index: false, follow: false },
 };
 

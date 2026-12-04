@@ -37,7 +37,7 @@ export function Wordmark({
   if (as === 'plain') return content;
 
   return (
-    <Link href={href} aria-label="The Volt V home" className="shrink-0">
+    <Link href={href} aria-label="The VoltV home" className="shrink-0">
       {content}
     </Link>
   );

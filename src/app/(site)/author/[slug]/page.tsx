@@ -9,7 +9,14 @@ import { bylineTitle, initials, socialLabel } from '@/lib/byline';
 import { currentUser } from '@/lib/permissions';
 import { getArchive, getAuthorBeats, getAuthorBySlug, isFollowing } from '@/lib/queries';
 import { JsonLd } from '@/components/site/json-ld';
-import { absoluteUrl, breadcrumbJsonLd, openGraph, paginated, parsePage } from '@/lib/seo';
+import {
+  absoluteUrl,
+  breadcrumbJsonLd,
+  metaDescription,
+  openGraph,
+  paginated,
+  parsePage,
+} from '@/lib/seo';
 import { SITE_URL } from '@/lib/site';
 import { formatDate } from '@/lib/utils';
 
@@ -32,7 +39,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     `${author.name} — ${bylineTitle(author)}`,
   );
   const description =
-    author.bio?.slice(0, 300) ?? `Every story ${author.name} has written for The Volt V.`;
+    metaDescription(author.bio) ?? `Every story ${author.name} has written for The VoltV.`;
   return {
     title,
     description,

@@ -78,7 +78,7 @@ export function SearchButton() {
               onChange={(e) => setValue(e.target.value)}
               onKeyDown={(e) => e.key === 'Escape' && setOpen(false)}
               placeholder="Search Volt V…"
-              aria-label="Search Volt V"
+              aria-label="Search VoltV"
               className="h-9 flex-1 bg-transparent text-base outline-none placeholder:text-muted"
             />
             <button

@@ -7,13 +7,13 @@ import { breadcrumbJsonLd, openGraph, organizationJsonLd, SITE_NAME } from '@/li
 import { getSettings, SITE_URL } from '@/lib/site';
 
 const DESCRIPTION =
-  'Contact The Volt V — send a story tip, request a correction, or ask about advertising and partnerships.';
+  'Contact The VoltV — send a story tip, request a correction, or ask about advertising and partnerships.';
 
 export const metadata: Metadata = {
   title: 'Contact us',
   description: DESCRIPTION,
   alternates: { canonical: '/contact' },
-  openGraph: openGraph({ type: 'website', url: '/contact', title: 'Contact The Volt V', description: DESCRIPTION }),
+  openGraph: openGraph({ type: 'website', url: '/contact', title: 'Contact The VoltV', description: DESCRIPTION }),
 };
 
 const SOCIAL_LABELS: Record<string, string> = {

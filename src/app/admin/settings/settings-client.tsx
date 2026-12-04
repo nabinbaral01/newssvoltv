@@ -116,7 +116,7 @@ export function SettingsClient({
             <Field
               label="Logo URL"
               htmlFor="site-logo"
-              hint="Optional. Leave blank to use the two-tone VOLT V wordmark."
+              hint="Optional. Leave blank to use the two-tone VOLTV wordmark."
             >
               <Input id="site-logo" value={draft.logo} onChange={(e) => set('logo', e.target.value)} />
             </Field>

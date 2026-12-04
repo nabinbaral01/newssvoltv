@@ -12,7 +12,7 @@ import { getSettings, SITE_URL } from '@/lib/site';
 export const revalidate = 3600;
 
 const DESCRIPTION =
-  'The Volt V is an independent entertainment publication covering Marvel and the MCU, film, television, comics, gaming and anime — news, explainers, theories and reviews by named writers.';
+  'The VoltV is an independent entertainment publication covering Marvel and the MCU, film, television, comics, gaming and anime — news, explainers, theories and reviews by named writers.';
 
 export const metadata: Metadata = {
   title: 'About us',

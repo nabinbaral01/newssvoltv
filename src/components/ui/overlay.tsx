@@ -10,7 +10,7 @@ import * as React from 'react';
 import { cn } from '@/lib/utils';
 
 /* Radix handles focus trapping, escape and aria wiring; these wrappers only
-   supply the Volt V surface treatment. */
+   supply the VoltV surface treatment. */
 
 export const Dialog = DialogPrimitive.Root;
 export const DialogTrigger = DialogPrimitive.Trigger;

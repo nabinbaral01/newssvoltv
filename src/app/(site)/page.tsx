@@ -22,7 +22,7 @@ import { getSettings, SITE_URL } from '@/lib/site';
 // two minutes — never per request.
 export const revalidate = 120;
 
-const HOME_TITLE = 'The Volt V — Film, TV, Comics, Gaming & Anime News and Reviews';
+const HOME_TITLE = 'The VoltV — Film, TV, Comics, Gaming & Anime News and Reviews';
 const HOME_DESCRIPTION =
   'Entertainment news, reviews and rankings across film, television, comics, gaming and anime — reported and written by named critics.';
 
@@ -99,7 +99,7 @@ export default async function HomePage() {
         '@type': 'WebSite',
         '@id': `${SITE_URL}/#website`,
         name: SITE_NAME,
-        alternateName: 'Volt V',
+        alternateName: ['TheVoltV', 'thevoltv', 'VoltV', 'The Volt V'],
         url: SITE_URL,
         description: HOME_DESCRIPTION,
         inLanguage: 'en-GB',

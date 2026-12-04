@@ -47,7 +47,7 @@ export function RegisterForm({ googleEnabled }: { googleEnabled: boolean }) {
         toast.success('Account created — please sign in.');
         router.push('/login');
       } else {
-        toast.success('Welcome to Volt V.');
+        toast.success('Welcome to VoltV.');
         router.push('/account');
         router.refresh();
       }

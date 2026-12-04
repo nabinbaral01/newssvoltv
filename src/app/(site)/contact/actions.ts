@@ -99,7 +99,7 @@ export async function sendContactAction(
     return { values, error: 'The contact form is not available right now. Please try again later.' };
   }
 
-  const subject = `[The Volt V] ${topic} — ${name}`;
+  const subject = `[The VoltV] ${topic} — ${name}`;
   const text = `${topic} message from ${name} <${email}>\n\n${message}\n\nReply to: ${email}`;
   const html = `<p><strong>${escapeHtml(topic)}</strong> message from ${escapeHtml(name)} &lt;<a href="mailto:${escapeHtml(email)}">${escapeHtml(email)}</a>&gt;</p>
 <p style="white-space:pre-wrap">${escapeHtml(message)}</p>

@@ -5,7 +5,7 @@ import { ImageResponse } from 'next/og';
  * archives, topics, and articles published without cover art. Drawn from the
  * same two tokens as icon.svg so a shared link looks like the site.
  */
-export const alt = 'The Volt V — film, TV, comics, gaming and anime';
+export const alt = 'The VoltV — film, TV, comics, gaming and anime';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
@@ -30,7 +30,7 @@ export default function OpengraphImage() {
         </svg>
         <div style={{ display: 'flex', flexDirection: 'column' }}>
           <div style={{ fontSize: 112, fontWeight: 800, letterSpacing: -2, lineHeight: 1 }}>
-            THE VOLT V
+            THE VOLTV
           </div>
           <div style={{ marginTop: 24, fontSize: 40, color: '#a3a3a3' }}>
             Screens, panels and controllers — covered properly.
