@@ -62,9 +62,14 @@ async function walk(entry: Entry, folderName: string | null, out: PendingUpload[
 
 /** From a drop event: files and whole folders. */
 export async function filesFromDrop(data: DataTransfer): Promise<PendingUpload[]> {
-  const entries = Array.from(data.items ?? [])
-    .map((item) => (item as DataTransferItem & { webkitGetAsEntry?: () => Entry | null }).webkitGetAsEntry?.())
-    .filter((entry): entry is Entry => Boolean(entry));
+  // Cast through unknown: the DOM library's own FileSystemEntry type differs
+  // between TypeScript versions, and only these few members are used.
+  const entries: Entry[] = [];
+  for (const item of Array.from(data.items ?? [])) {
+    const getEntry = (item as unknown as { webkitGetAsEntry?: () => unknown }).webkitGetAsEntry;
+    const entry = getEntry?.call(item) as Entry | null | undefined;
+    if (entry) entries.push(entry);
+  }
 
   // Browsers without the entries API: plain files only.
   if (!entries.length) return filesFromInput(data.files);
