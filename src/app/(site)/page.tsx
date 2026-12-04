@@ -2,6 +2,7 @@ import { ArrowDown } from 'lucide-react';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 
+import { HeroSlider } from '@/components/site/hero-slider';
 import { NewsletterForm } from '@/components/site/newsletter-form';
 import { GridCard, ListRow, OverlayCard, RailRow, TextRow } from '@/components/site/post-card';
 import { TrendingStrip } from '@/components/site/trending-strip';
@@ -118,10 +119,17 @@ export default async function HomePage() {
             screen readers: it names the site and what it covers. */}
         <h1 className="sr-only">{HOME_TITLE}</h1>
         {/* Hero split: one big story, the LATEST rail alongside it. */}
-        {top.hero ? (
+        {top.slides.length ? (
           <section className="grid gap-6 lg:grid-cols-3">
-            <div className="lg:col-span-2">
-              <OverlayCard post={top.hero} size="hero" priority />
+            <div className="min-w-0 lg:col-span-2">
+              {/* Every story flagged "Hero slot" is a slide; the first one's
+                  image is the page's LCP, so only it loads eagerly. */}
+              <HeroSlider
+                labels={top.slides.map((post) => post.title)}
+                slides={top.slides.map((post, i) => (
+                  <OverlayCard key={post.id} post={post} size="hero" priority={i === 0} />
+                ))}
+              />
             </div>
             <aside aria-labelledby="latest-heading" className="lg:col-span-1">
               <h2

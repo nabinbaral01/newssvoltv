@@ -173,42 +173,46 @@ export const getTrending = cachedQuery(
   { tags: [POSTS_TAG], revalidate: 300 },
 );
 
+/** The most stories the hero slider rotates through. */
+export const HERO_SLIDES_MAX = 5;
+
 /**
- * The top block in one query batch: the hero, two secondary cards and the
- * LATEST rail, with no post appearing twice.
+ * The top block in one query batch: the hero slides, two secondary cards and
+ * the LATEST rail, with no post appearing twice.
+ *
+ * Every story flagged "Hero slot" becomes a slide, newest first. With none
+ * flagged, the newest story is the single hero.
  */
 export const getHomepageTop = cachedQuery(
   async () => {
     const featured = await prisma.post.findMany({
       where: { ...publishedWhere(), isFeatured: true },
       orderBy: byNewest,
-      take: 3,
+      take: HERO_SLIDES_MAX,
       select: postCardSelect,
     });
-
-    const usedIds = featured.map((p) => p.id);
 
     const latest = await prisma.post.findMany({
-      where: { ...publishedWhere(), id: { notIn: usedIds } },
+      where: { ...publishedWhere(), id: { notIn: featured.map((p) => p.id) } },
       orderBy: byNewest,
-      take: 6,
+      take: 8,
       select: postCardSelect,
     });
 
-    // If an editor has not flagged a hero, fall back to the newest story.
-    const hero = featured[0] ?? latest[0];
-    const secondary = featured.slice(1, 3);
-    const secondaryFill = latest
-      .filter((p) => p.id !== hero?.id && !secondary.some((s) => s.id === p.id))
-      .slice(0, 2 - secondary.length);
+    const slides = featured.length ? featured : latest.slice(0, 1);
+    const rest = latest.filter((p) => !slides.some((s) => s.id === p.id));
 
     return {
-      hero,
-      secondary: [...secondary, ...secondaryFill].slice(0, 2),
-      latest: latest.filter((p) => p.id !== hero?.id).slice(0, 5),
+      slides,
+      // The LATEST rail sits beside the hero and must be the newest stories;
+      // the two medium cards below take the next ones.
+      latest: rest.slice(0, 5),
+      secondary: rest.slice(5, 7),
     };
   },
-  ['homepage-top'],
+  // The key changed with the shape: a cached entry in the old shape would
+  // otherwise be served to the new page after deploy.
+  ['homepage-top-v2'],
   { tags: [POSTS_TAG], revalidate: 120 },
 );
 

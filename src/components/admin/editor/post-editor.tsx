@@ -744,7 +744,7 @@ export function PostEditor({
               traffic to rank on.
             </p>
             {([
-              ['isFeatured', 'Hero slot', 'Top of the homepage'],
+              ['isFeatured', 'Hero slot', 'Homepage slider: up to 5 stories, changing every 5 seconds'],
               ['isTrending', 'Trending bar', 'The strip under the header'],
               ['isEditorPick', "Editor's pick", 'The picks carousel'],
             ] as const).map(([key, label, hint]) => (
