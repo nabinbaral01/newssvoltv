@@ -3,9 +3,10 @@
 import { LayoutDashboard, LogOut, Menu, Moon, Search, Sun, User, X } from 'lucide-react';
 import { signOut } from 'next-auth/react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import { useTheme } from 'next-themes';
 import * as React from 'react';
+import { createPortal } from 'react-dom';
 
 import {
   DropdownMenu,
@@ -98,12 +99,46 @@ export function SearchButton() {
 
 export function MegaMenu({ nav }: { nav: NavCategory[] }) {
   const [open, setOpen] = React.useState(false);
+  const buttonRef = React.useRef<HTMLButtonElement>(null);
+  const panelRef = React.useRef<HTMLDivElement>(null);
+  const pathname = usePathname();
 
   React.useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === 'Escape' && setOpen(false);
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
   }, []);
+
+  // The header is taller on phones (it has a row of sections), so the menu
+  // opens below wherever it actually ends rather than at a fixed offset.
+  const [headerBottom, setHeaderBottom] = React.useState(56);
+  React.useLayoutEffect(() => {
+    if (!open) return;
+    const header = buttonRef.current?.closest('header');
+    const measure = () => setHeaderBottom(Math.round(header?.getBoundingClientRect().bottom ?? 56));
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [open]);
+
+  // Any click or tap outside the menu (and its own button) closes it.
+  React.useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as Node;
+      if (panelRef.current?.contains(target) || buttonRef.current?.contains(target)) return;
+      setOpen(false);
+    };
+    document.addEventListener('pointerdown', onDown);
+    return () => document.removeEventListener('pointerdown', onDown);
+  }, [open]);
+
+  // Opening another page (back button included) closes it too.
+  const [shownFor, setShownFor] = React.useState(pathname);
+  if (shownFor !== pathname) {
+    setShownFor(pathname);
+    if (open) setOpen(false);
+  }
 
   React.useEffect(() => {
     document.body.style.overflow = open ? 'hidden' : '';
@@ -115,6 +150,7 @@ export function MegaMenu({ nav }: { nav: NavCategory[] }) {
   return (
     <>
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
@@ -126,9 +162,11 @@ export function MegaMenu({ nav }: { nav: NavCategory[] }) {
       </button>
 
       <div
+        ref={panelRef}
         id="mega-menu"
         hidden={!open}
-        className="fixed inset-x-0 top-14 z-40 max-h-[calc(100dvh-3.5rem)] overflow-y-auto border-b border-border bg-surface"
+        style={{ top: headerBottom, maxHeight: `calc(100dvh - ${headerBottom}px)` }}
+        className="fixed inset-x-0 z-40 overflow-y-auto border-b border-border bg-surface"
       >
         <nav className="mx-auto grid max-w-7xl grid-cols-2 gap-x-6 gap-y-8 px-4 py-8 sm:grid-cols-3 lg:grid-cols-6">
           {nav.map((category) => (
@@ -169,13 +207,20 @@ export function MegaMenu({ nav }: { nav: NavCategory[] }) {
         </div>
       </div>
 
-      {open ? (
-        <div
-          className="fixed inset-0 top-14 z-30 bg-black/50"
-          onClick={() => setOpen(false)}
-          aria-hidden
-        />
-      ) : null}
+      {/* The dimmed backdrop is portalled to <body>: the header's
+          backdrop-blur makes it the containing block for anything fixed
+          inside it, which squashed this to the header's own height. */}
+      {open
+        ? createPortal(
+            <div
+              style={{ top: headerBottom }}
+              className="fixed inset-x-0 bottom-0 z-30 bg-black/50"
+              onClick={() => setOpen(false)}
+              aria-hidden
+            />,
+            document.body,
+          )
+        : null}
     </>
   );
 }
@@ -260,12 +305,56 @@ export function HeaderShell({
       <div className="relative mx-auto flex h-14 max-w-7xl items-center gap-2 px-3 sm:px-4">
         <MegaMenu nav={nav} />
         <Wordmark className="text-2xl sm:text-3xl" />
+        {/* Desktop: the sections sit in the bar itself. */}
+        <SectionLinks nav={nav} className="ml-4 hidden min-w-0 lg:flex" />
         <div className="ml-auto flex items-center gap-1">
           <SearchButton />
           <ThemeToggle />
           <AccountPill user={user} />
         </div>
       </div>
+      {/* Phone and tablet: a slim second row that swipes sideways when the
+          sections do not all fit. */}
+      <SectionLinks
+        nav={nav}
+        className="no-scrollbar relative flex overflow-x-auto border-t border-border px-3 sm:px-4 lg:hidden"
+      />
     </header>
+  );
+}
+
+/** The top-level sections as links, the current one marked in its colour. */
+function SectionLinks({ nav, className }: { nav: NavCategory[]; className?: string }) {
+  const pathname = usePathname();
+  if (!nav.length) return null;
+  return (
+    <nav aria-label="Sections" className={className}>
+      <ul className="flex items-stretch gap-1 lg:gap-0.5">
+        {nav.map((category) => {
+          const active = pathname === `/${category.slug}` || pathname.startsWith(`/${category.slug}/`);
+          return (
+            <li key={category.slug} className="shrink-0">
+              <Link
+                href={`/${category.slug}`}
+                aria-current={active ? 'page' : undefined}
+                className={cn(
+                  'headline flex h-10 items-center border-b-2 px-2.5 text-[15px] uppercase tracking-wide transition-colors lg:h-14 lg:px-3 lg:text-base',
+                  active ? 'text-fg' : 'text-muted hover:text-fg',
+                )}
+                style={{ borderColor: active ? category.colour : 'transparent' }}
+                onMouseEnter={(e) => {
+                  if (!active) e.currentTarget.style.borderColor = category.colour;
+                }}
+                onMouseLeave={(e) => {
+                  if (!active) e.currentTarget.style.borderColor = 'transparent';
+                }}
+              >
+                {category.name}
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
   );
 }
