@@ -25,6 +25,9 @@ import { cn, formatDateTime, relativeTime } from '@/lib/utils';
 
 const AUTOSAVE_MS = 15_000;
 
+/** Commas, semicolons or new lines separate tags typed or pasted together. */
+const TAG_SEPARATOR = /[,;\n]/;
+
 /**
  * Covers are shrunk in the browser before upload (at most 1600px wide WebP,
  * the house size): a pasted image arrives as an uncompressed PNG, often
@@ -216,6 +219,32 @@ export function PostEditor({
     .slice(0, 8);
 
   const exactExists = tags.some((tag) => tag.name.toLowerCase() === tagQuery.trim().toLowerCase());
+
+  /**
+   * Adds several tags at once. Each name is matched to an existing tag by
+   * name or slug, so "MCU", "mcu" and "#mcu" all reuse the same tag instead
+   * of creating a near-duplicate; anything unknown becomes a new tag.
+   */
+  const addTagNames = (raw: string[]) => {
+    const ids = [...draft.tagIds];
+    const created = [...newTags];
+    for (const part of raw) {
+      const name = part.trim().replace(/^#+/, '').replace(/\s+/g, ' ').trim();
+      if (!name) continue;
+      const slug = slugify(name);
+      const existing = tags.find((t) => t.name.toLowerCase() === name.toLowerCase() || slugify(t.name) === slug);
+      if (existing) {
+        if (!ids.includes(existing.id)) ids.push(existing.id);
+      } else if (!created.some((n) => slugify(n) === slug)) {
+        created.push(name);
+      }
+    }
+    if (ids.length !== draft.tagIds.length) set('tagIds', ids);
+    if (created.length !== newTags.length) {
+      setNewTags(created);
+      dirtyRef.current = true;
+    }
+  };
 
   const payload = {
     title: draft.title,
@@ -501,22 +530,39 @@ export function PostEditor({
               <Input
                 id="tag-search"
                 value={tagQuery}
-                onChange={(e) => setTagQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter') return;
-                  e.preventDefault();
-                  const name = tagQuery.trim();
-                  if (!name) return;
-                  const existing = tags.find((t) => t.name.toLowerCase() === name.toLowerCase());
-                  if (existing) {
-                    if (!draft.tagIds.includes(existing.id)) set('tagIds', [...draft.tagIds, existing.id]);
-                  } else if (!newTags.includes(name)) {
-                    setNewTags([...newTags, name]);
-                    dirtyRef.current = true;
+                onChange={(e) => {
+                  // Typing a comma finishes a tag: everything before the last
+                  // comma becomes tags, the rest stays to keep typing.
+                  const value = e.target.value;
+                  if (!TAG_SEPARATOR.test(value)) {
+                    setTagQuery(value);
+                    return;
                   }
+                  const parts = value.split(TAG_SEPARATOR);
+                  addTagNames(parts.slice(0, -1));
+                  setTagQuery(parts[parts.length - 1].trimStart());
+                }}
+                onPaste={(e) => {
+                  // Pasting "marvel, mcu, theory" adds all three at once.
+                  const text = e.clipboardData.getData('text');
+                  if (!TAG_SEPARATOR.test(text)) return;
+                  e.preventDefault();
+                  addTagNames((tagQuery + text).split(TAG_SEPARATOR));
                   setTagQuery('');
                 }}
-                placeholder="Type to search, Enter to create"
+                onKeyDown={(e) => {
+                  if (e.key === 'Backspace' && !tagQuery) {
+                    // Backspace in an empty box takes off the last tag.
+                    if (newTags.length) setNewTags(newTags.slice(0, -1));
+                    else if (draft.tagIds.length) set('tagIds', draft.tagIds.slice(0, -1));
+                    return;
+                  }
+                  if (e.key !== 'Enter') return;
+                  e.preventDefault();
+                  addTagNames(tagQuery.split(TAG_SEPARATOR));
+                  setTagQuery('');
+                }}
+                placeholder="marvel, mcu, theory (comma or Enter adds)"
               />
             </Field>
 
@@ -538,7 +584,7 @@ export function PostEditor({
                 ))}
                 {!exactExists && tagQuery.trim() ? (
                   <li className="px-2 py-1 text-xs text-muted">
-                    Press Enter to create “{tagQuery.trim()}”
+                    Press Enter or comma to create “{tagQuery.trim()}”
                   </li>
                 ) : null}
               </ul>

@@ -132,7 +132,7 @@ export function MediaPicker({
       <DialogContent
         title={title}
         description={multiple ? 'Click photos to select them, then Insert.' : 'Click a photo to use it.'}
-        className="flex max-h-[90vh] w-[min(64rem,calc(100vw-2rem))] flex-col p-4 sm:p-6"
+        className="max-h-[92dvh] w-[min(64rem,calc(100vw-2rem))] overflow-hidden p-4 sm:p-6"
       >
         <div className="flex flex-wrap items-center gap-2">
           <div className="flex h-9 min-w-48 flex-1 items-center gap-2 rounded-md border border-border bg-elevated px-3 focus-within:border-accent">
@@ -190,7 +190,11 @@ export function MediaPicker({
           })}
         </nav>
 
-        <div className="mt-3 min-h-64 flex-1 overflow-y-auto">
+        {/* The grid scrolls inside its own box, sized to what is left of the
+            screen after the header, folders and footer, so Insert is always
+            on screen however many photos there are. (DialogContent wraps
+            children in a plain div, so flex sizing cannot reach this.) */}
+        <div className="mt-3 h-[calc(92dvh-21rem)] min-h-40 overflow-y-auto overscroll-contain pr-1 sm:h-[calc(92dvh-17rem)]">
           {loading && !assets.length ? (
             <div className="grid h-64 place-items-center text-muted">
               <Loader2 className="size-5 animate-spin" aria-hidden />
