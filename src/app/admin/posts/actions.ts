@@ -130,11 +130,12 @@ export async function savePostAction(
     existing && existing.slug === desiredSlug
       ? existing.slug
       : await uniqueSlug(desiredSlug, async (candidate) => {
-          const clash = await prisma.post.findUnique({
-            where: { slug: candidate },
-            select: { id: true },
-          });
-          return Boolean(clash && clash.id !== id);
+          const [clash, format] = await Promise.all([
+            prisma.post.findUnique({ where: { slug: candidate }, select: { id: true } }),
+            // /marvel/news is the News archive, so no article may be "news".
+            prisma.contentType.findUnique({ where: { slug: candidate }, select: { id: true } }),
+          ]);
+          return Boolean((clash && clash.id !== id) || format);
         });
 
   // Publishing without an explicit timestamp stamps "now" once, not on re-save.

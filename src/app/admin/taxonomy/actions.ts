@@ -188,3 +188,75 @@ export async function deleteTagAction(id: string): Promise<TaxonomyState> {
   bust();
   return { ok: true };
 }
+
+// ------------------------------------------------------------ content types
+
+const CONTENT_TYPE_NAME_MAX = 30;
+
+/**
+ * A content type's slug is the second part of an archive address
+ * (/marvel/<slug>), the same position an article's slug takes, and the route
+ * resolves content types first. So a new type may not take any article's
+ * slug, or that article would stop opening.
+ */
+async function contentTypeSlugTaken(candidate: string, ownId: string | null): Promise<boolean> {
+  const [type, post] = await Promise.all([
+    prisma.contentType.findUnique({ where: { slug: candidate }, select: { id: true } }),
+    prisma.post.findUnique({ where: { slug: candidate }, select: { id: true } }),
+  ]);
+  return Boolean((type && type.id !== ownId) || post);
+}
+
+/** Create a content type, or rename one. */
+export async function saveContentTypeAction(input: {
+  id?: string | null;
+  name: string;
+}): Promise<TaxonomyState> {
+  try {
+    await assertCapability('taxonomy.manage');
+  } catch {
+    return { error: 'Not authorised.' };
+  }
+
+  const name = String(input.name ?? '').replace(/\s+/g, ' ').trim().slice(0, CONTENT_TYPE_NAME_MAX);
+  if (!name) return { error: 'Give the content type a name.' };
+
+  const sameName = await prisma.contentType.findFirst({
+    where: { name: { equals: name, mode: 'insensitive' }, ...(input.id ? { id: { not: input.id } } : {}) },
+    select: { id: true },
+  });
+  if (sameName) return { error: `"${name}" already exists.` };
+
+  if (input.id) {
+    // Renaming changes only the label. The slug stays, so /marvel/reviews
+    // and every link Google already has keep working.
+    await prisma.contentType.update({ where: { id: input.id }, data: { name } });
+  } else {
+    const slug = await uniqueSlug(slugify(name), (candidate) => contentTypeSlugTaken(candidate, null));
+    const last = await prisma.contentType.aggregate({ _max: { order: true } });
+    await prisma.contentType.create({ data: { name, slug, order: (last._max.order ?? 0) + 1 } });
+  }
+
+  bust();
+  return { ok: true };
+}
+
+/** Delete a content type. Only an unused one: articles must keep a format. */
+export async function deleteContentTypeAction(id: string): Promise<TaxonomyState> {
+  try {
+    await assertCapability('taxonomy.manage');
+  } catch {
+    return { error: 'Not authorised.' };
+  }
+
+  const posts = await prisma.post.count({ where: { contentTypeId: id } });
+  if (posts > 0) {
+    return { error: `${posts} article(s) use this content type. Change them to another type first.` };
+  }
+  const remaining = await prisma.contentType.count();
+  if (remaining <= 1) return { error: 'Keep at least one content type.' };
+
+  await prisma.contentType.delete({ where: { id } });
+  bust();
+  return { ok: true };
+}

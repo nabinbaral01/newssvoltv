@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 
+import { ContentTypesPanel } from './content-types-panel';
 import { TaxonomyClient } from './taxonomy-client';
 import { PageHeader } from '@/components/admin/page-header';
 import { requireCapability } from '@/lib/permissions';
@@ -37,24 +38,14 @@ export default async function TaxonomyPage() {
         description="Two axes, not one: a post is Movies × Review. Categories are the verticals, content types are the formats, and tags are the granular topics underneath both."
       />
 
-      <div className="mb-4 rounded-card border border-border bg-surface p-4">
-        <h2 className="text-xs font-bold uppercase tracking-widest text-muted">Content types</h2>
-        <ul className="mt-3 flex flex-wrap gap-2">
-          {contentTypes.map((type) => (
-            <li
-              key={type.id}
-              className="rounded-full border border-border bg-elevated px-3 py-1 text-xs"
-            >
-              {type.name}
-              <span className="ml-2 tabular-nums text-muted">{type._count.posts}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-3 text-xs text-muted">
-          Formats are deliberately a fixed, small set — they are the second axis of the model, not
-          a place for ad-hoc labels. Use tags for those.
-        </p>
-      </div>
+      <ContentTypesPanel
+        types={contentTypes.map((type) => ({
+          id: type.id,
+          name: type.name,
+          slug: type.slug,
+          posts: type._count.posts,
+        }))}
+      />
 
       <TaxonomyClient
         categories={categories.map((category) => ({
